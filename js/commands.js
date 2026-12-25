@@ -556,6 +556,26 @@ var linuxFS = (function () {
     if (root.children["/"] && Object.keys(root.children).length === 1) root = root.children["/"];
     var cwd = "/";
 
+    // 持久化：写的文件存 localStorage，刷新后还在
+    var SAVE_KEY = "linuxFS_state";
+    function save() {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify({ cwd: cwd, root: root })); } catch (e) {}
+    }
+    function loadSaved() {
+        try {
+            var raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) return false;
+            var data = JSON.parse(raw);
+            if (data && data.root && data.root.type === "d" && data.root.children) {
+                root = data.root;
+                cwd = data.cwd || "/";
+                return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+    loadSaved();
+
   function resolve(p) {
     if (!p || p === "~") p = "/";
     var abs = p.charAt(0) === "/";
@@ -613,7 +633,7 @@ var linuxFS = (function () {
     try { Terminal.path = p; } catch (e) {}
   }
 
-  return {
+  var api = {
     root: root, cwd: cwd, resolve: resolve, nodeAt: nodeAt,
     parentOf: parentOf, baseName: baseName, writeFile: writeFile, sizeOf: sizeOf,
     setCwd: function (p) { cwd = p; syncPrompt(p); },
@@ -697,6 +717,13 @@ var linuxFS = (function () {
     setMode: function (p, mode) { var n = nodeAt(p); if (n) n.mode = mode; return true; },
     setOwner: function (p, owner) { var n = nodeAt(p); if (n) n.owner = owner; return true; }
   };
+  // 写操作持久化到 localStorage（刷新后文件还在）
+  ["writeFile", "touch", "mkdir", "mkdirP", "deleteNode", "moveNode", "copyNode", "setMode", "setOwner"].forEach(function (k) {
+      var orig = api[k];
+      api[k] = function () { var r = orig.apply(api, arguments); save(); return r; };
+  });
+  api.setCwd = function (p) { cwd = p; syncPrompt(p); save(); };
+  return api;
 })();
 
 /* ---------- 基础导航 ---------- */
