@@ -9,7 +9,7 @@
 | `index.html` | 入口页。终端窗口 UI（标题栏 + 终端区）、开机自检动画、启动信息常驻、手机输入聚焦 |
 | `terminal.css` | 原版终端样式（保留） |
 | `favicon.png` | 站点图标 |
-| `js/bundle.min.js` | terminalfaker 库（勿改）。自带内置命令：cat/cd/echo/ls/pwd/rm/touch/help/history/clear/version 等 |
+| `js/bundle.min.js` | terminalfaker 库。自带内置命令：cat/cd/echo/ls/pwd/rm/touch/help/history/clear/version 等 |
 | `js/filesystem.js` | 虚拟文件系统初始数据（XML 字符串 `originalFilesystem`）。**只读初始树，增删改都在运行时** |
 | `js/commands.js` | **核心维护文件**。虚拟文件系统引擎 + 150+ 自定义命令 + 输出染色 |
 | `cesu/` | 测速子站（独立页面，`cesu` 命令新窗口打开） |
