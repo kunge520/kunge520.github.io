@@ -3,7 +3,7 @@
 <html>
   <head>
     <title>linux命令模拟终端</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#000000" />
     <link rel="icon" type="image/png" href="favicon.png" />
     <link rel="stylesheet" href="terminal.css" />
@@ -11,62 +11,82 @@
     <style>
       html, body { height: 100%; }
       body {
-        background: #000;
+        background: #1a1a1a;
         color: #33ff66;
-
         width:  100%;
         height: 100%;
-
-        padding: 4px;
+        padding: 0;
         margin:  0;
-
-        font-size:1.1em;
-
+        font-size:1.05em;
         box-sizing: border-box;
         font-family: 'VT323', Consolas, 'Courier New', monospace;
         overflow: hidden;
-        text-shadow: 0 0 4px rgba(51,255,102,.55);
+        display: flex;
+        flex-direction: column;
       }
-      /* 矩阵雨背景 */
-      #matrix {
-        position: fixed; inset: 0; z-index: 0;
-        opacity: .10; pointer-events: none;
+      /* 终端窗口外框：像真实终端模拟器 */
+      .term-window {
+        flex: 1;
+        margin: 1.2vh 1.2vw;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #444;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 12px 40px rgba(0,0,0,.6);
       }
-      /* 终端内容浮于其上 */
-      #terminal, .boot { position: relative; z-index: 2; }
-      h1 {
-          font-size: 1.4em;
-          color: #1f8a3b;
-          text-shadow: none;
+      .term-titlebar {
+        background: #2d2d2d;
+        border-bottom: 1px solid #111;
+        padding: .45rem .8rem;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        color: #999;
+        font-size: .85em;
+        flex-shrink: 0;
       }
-      h1 a{
-        color: #1f8a3b;
-        font-size:0.8em;
-        text-decoration: none;
-      }
-      #terminal p, #terminal span {
-        color: #33ff66;
+      .term-titlebar .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+      .term-titlebar .dot.r { background: #ff5f56; }
+      .term-titlebar .dot.y { background: #ffbd2e; }
+      .term-titlebar .dot.g { background: #27c93f; }
+      .term-titlebar .title { margin-left: .6rem; letter-spacing: .5px; }
+      .term-titlebar .size { margin-left: auto; color: #666; }
+      .term-body {
+        flex: 1;
+        background: #000;
+        padding: .8rem 1rem;
+        overflow-y: auto;
+        position: relative;
+        text-shadow: 0 0 4px rgba(51,255,102,.45);
+        -webkit-overflow-scrolling: touch;
       }
       /* 扫描线 + CRT 微闪 */
-      body::after {
+      .term-body::after {
         content: "";
-        position: fixed; inset: 0; z-index: 5;
+        position: absolute; inset: 0; z-index: 3;
         pointer-events: none;
         background: repeating-linear-gradient(
           to bottom,
           rgba(0,0,0,0) 0px,
           rgba(0,0,0,0) 2px,
-          rgba(0,0,0,.22) 3px,
-          rgba(0,0,0,.22) 4px
+          rgba(0,0,0,.16) 3px,
+          rgba(0,0,0,.16) 4px
         );
-        animation: flicker 4s infinite steps(60);
+        animation: flicker 5s infinite steps(60);
       }
       @keyframes flicker {
-        0%, 100% { opacity: .92; }
-        8%  { opacity: .85; }
-        9%  { opacity: .95; }
-        50% { opacity: .90; }
+        0%, 100% { opacity: .9; }
+        7%  { opacity: .82; }
+        8%  { opacity: .94; }
       }
+      #terminal, #terminal p, #terminal span, #terminal div { color: #33ff66; }
+      #terminal .input { caret-color: #33ff66; }
+      /* 输出染色：错误红、目录蓝、提示青 */
+      #terminal .t-err  { color: #ff5555 !important; text-shadow: none !important; }
+      #terminal .t-dir  { color: #5599ff !important; }
+      #terminal .t-info { color: #66e0ff !important; }
+      #terminal .t-ok   { color: #33ff66 !important; }
       /* 开机自检覆盖层 */
       .boot {
         position: fixed; inset: 0; z-index: 10;
@@ -79,27 +99,30 @@
         text-shadow: 0 0 6px rgba(51,255,102,.6);
       }
       .boot.done { opacity: 0; pointer-events: none; }
-      .boot .ok  { color: #33ff66; }
       .boot .warn{ color: #ffcc33; }
       .boot .err { color: #ff4444; }
       .blink { animation: blink 1s step-end infinite; }
       @keyframes blink { 50% { opacity: 0; } }
     </style>
-
   </head>
   <body>
-    <canvas id="matrix"></canvas>
+    <div class="term-window">
+      <div class="term-titlebar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="title">root@Arch: ~ — bash</span>
+        <span class="size">80×24</span>
+      </div>
+      <div class="term-body" id="term-body">
+        <div id="terminal">
+            <p class="hidden">
+                <span class="prompt"></span>
+               <span contenteditable="true" class="input" autocorrect="off" autocapitalize="none" autocomplete="off"> </span>
+            </p>
+        </div>
+      </div>
+    </div>
 
     <div class="boot" id="boot"></div>
-
-    <h1><a href="https://github.com/syntaxseed/terminalfaker">linux命令模拟终端</a></h1>
-
-    <div id="terminal">
-        <p class="hidden">
-            <span class="prompt"></span>
-           <span contenteditable="true" class="input" autocorrect="off" autocapitalize="none" autocomplete="off"> </span>
-        </p>
-    </div>
 
     <script src="js/bundle.min.js"></script>
     <!--<script src="js/src/terminal.js"></script>
@@ -107,12 +130,11 @@
     <script src="js/src/crypto.js"></script>
     <script src="js/src/system.js"></script>-->
 
-
     <script src="js/filesystem.js"></script>
     <script src="js/commands.js"></script>
 
     <script>
-        // 自检动画后，接管库自带启动画面
+        // 自检动画结束后，终端就绪；启动画面内容写入终端顶部常驻
         var useBootLoader = false;
 
         // 开机自检动画
@@ -193,31 +215,16 @@
             }, 200);
         })();
 
-        // 矩阵雨背景
+        // 手机浏览：点终端任意处聚焦输入框，弹出软键盘
         (function () {
-            var c = document.getElementById("matrix");
-            var ctx = c.getContext("2d");
-            var cols, drops;
-            function resize() {
-                c.width = window.innerWidth; c.height = window.innerHeight;
-                cols = Math.floor(c.width / 14);
-                drops = new Array(cols).fill(1).map(function () { return Math.random() * -50; });
+            function focusInput() {
+                var inp = document.querySelector("#terminal .input");
+                if (inp) { inp.focus(); }
             }
-            resize();
-            window.addEventListener("resize", resize);
-            var glyphs = "01ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎ#@$%&";
-            setInterval(function () {
-                ctx.fillStyle = "rgba(0,0,0,.08)";
-                ctx.fillRect(0, 0, c.width, c.height);
-                ctx.fillStyle = "#33ff66";
-                ctx.font = "14px monospace";
-                for (var i = 0; i < cols; i++) {
-                    var ch = glyphs[Math.floor(Math.random() * glyphs.length)];
-                    ctx.fillText(ch, i * 14, drops[i] * 14);
-                    if (drops[i] * 14 > c.height && Math.random() > 0.975) drops[i] = 0;
-                    drops[i]++;
-                }
-            }, 55);
+            document.addEventListener("click", focusInput);
+            document.addEventListener("touchend", focusInput);
+            document.addEventListener("touchstart", function (e) { e.stopPropagation(); }, true);
+            window.addEventListener("load", function () { setTimeout(focusInput, 9000); });
         })();
 
         // Set the command prompt style:

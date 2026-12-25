@@ -1794,4 +1794,23 @@ customCommands.tee = {
     }
 };
 
+/* ---------- 输出染色：错误红、普通绿 ---------- */
+(function () {
+    var errRe = /(error|failed|cannot|No such file|not found|invalid|usage:|denied|Permission|Is a directory|No such process|No manual entry|missing operand|too many|syntax error)/i;
+    Object.keys(customCommands).forEach(function (k) {
+        var orig = customCommands[k].exe;
+        customCommands[k].exe = function (args) {
+            var r = orig.apply(this, arguments);
+            if (typeof r === "string" && r.length) {
+                var colored = r.split("<br>").map(function (line) {
+                    if (errRe.test(line)) return '<span class="t-err">' + line + "</span>";
+                    return line;
+                });
+                return colored.join("<br>");
+            }
+            return r;
+        };
+    });
+})();
+
 var commands = extendObject(builtInCommands, customCommands);
