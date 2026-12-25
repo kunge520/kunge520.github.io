@@ -1431,6 +1431,35 @@ customCommands.cal = {
     }
 };
 
+customCommands.lscpu = {
+    about: "lscpu<br>&nbsp;&nbsp;Display CPU architecture information.",
+    exe: function () {
+        return "Architecture:            x86_64<br>" +
+            "  CPU op-mode(s):        32-bit, 64-bit<br>" +
+            "  Address sizes:         48 bits physical, 48 bits virtual<br>" +
+            "  Byte Order:            Little Endian<br>" +
+            "CPU(s):                 8<br>" +
+            "  On-line CPU(s) list:  0-7<br>" +
+            "Vendor ID:              GenuineIntel<br>" +
+            "  Model name:            Intel(R) Core(TM) i7-12700K<br>" +
+            "    CPU family:          6<br>" +
+            "    Model:                151<br>" +
+            "    Thread(s) per core:  2<br>" +
+            "    Core(s) per socket:  4<br>" +
+            "    Socket(s):           1<br>" +
+            "    Stepping:            2<br>" +
+            "CPU max MHz:           5.0000 GHz<br>" +
+            "CPU min MHz:           800.0000<br>" +
+            "Virtualization:        VT-x<br>" +
+            "L1d cache:             32K<br>" +
+            "L1i cache:             48K<br>" +
+            "L2 cache:              1.3M<br>" +
+            "L3 cache:              24M<br>" +
+            "NUMA node(s):          1<br>" +
+            "NUMA node0 CPU(s):    0-7";
+    }
+};
+
 customCommands.dmesg = {
     about: "dmesg<br>&nbsp;&nbsp;Print kernel messages.",
     exe: function () {
