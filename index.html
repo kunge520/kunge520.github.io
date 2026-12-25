@@ -4,14 +4,15 @@
   <head>
     <title>linux命令模拟终端</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#000" />
+    <meta name="theme-color" content="#000000" />
     <link rel="icon" type="image/png" href="favicon.png" />
     <link rel="stylesheet" href="terminal.css" />
+    <link href='https://fonts.googleapis.com/css?family=VT323' rel='stylesheet'>
     <style>
-      /* Over-write some styles or define on-page styles. */
+      html, body { height: 100%; }
       body {
-        background: black;
-        color:      white;
+        background: #000;
+        color: #33ff66;
 
         width:  100%;
         height: 100%;
@@ -22,19 +23,75 @@
         font-size:1.1em;
 
         box-sizing: border-box;
+        font-family: 'VT323', Consolas, 'Courier New', monospace;
+        overflow: hidden;
+        text-shadow: 0 0 4px rgba(51,255,102,.55);
       }
+      /* 矩阵雨背景 */
+      #matrix {
+        position: fixed; inset: 0; z-index: 0;
+        opacity: .10; pointer-events: none;
+      }
+      /* 终端内容浮于其上 */
+      #terminal, .boot { position: relative; z-index: 2; }
       h1 {
           font-size: 1.4em;
+          color: #1f8a3b;
+          text-shadow: none;
       }
       h1 a{
-        color: #999;
+        color: #1f8a3b;
         font-size:0.8em;
         text-decoration: none;
       }
+      #terminal p, #terminal span {
+        color: #33ff66;
+      }
+      /* 扫描线 + CRT 微闪 */
+      body::after {
+        content: "";
+        position: fixed; inset: 0; z-index: 5;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          to bottom,
+          rgba(0,0,0,0) 0px,
+          rgba(0,0,0,0) 2px,
+          rgba(0,0,0,.22) 3px,
+          rgba(0,0,0,.22) 4px
+        );
+        animation: flicker 4s infinite steps(60);
+      }
+      @keyframes flicker {
+        0%, 100% { opacity: .92; }
+        8%  { opacity: .85; }
+        9%  { opacity: .95; }
+        50% { opacity: .90; }
+      }
+      /* 开机自检覆盖层 */
+      .boot {
+        position: fixed; inset: 0; z-index: 10;
+        background: #000;
+        padding: 2rem;
+        color: #33ff66;
+        white-space: pre-wrap;
+        word-break: break-all;
+        transition: opacity .6s ease;
+        text-shadow: 0 0 6px rgba(51,255,102,.6);
+      }
+      .boot.done { opacity: 0; pointer-events: none; }
+      .boot .ok  { color: #33ff66; }
+      .boot .warn{ color: #ffcc33; }
+      .boot .err { color: #ff4444; }
+      .blink { animation: blink 1s step-end infinite; }
+      @keyframes blink { 50% { opacity: 0; } }
     </style>
 
   </head>
   <body>
+    <canvas id="matrix"></canvas>
+
+    <div class="boot" id="boot"></div>
+
     <h1><a href="https://github.com/syntaxseed/terminalfaker">linux命令模拟终端</a></h1>
 
     <div id="terminal">
@@ -55,8 +112,84 @@
     <script src="js/commands.js"></script>
 
     <script>
-        // Whether to use the longer boot load screen. If this is missing, defaults to true.
-        var useBootLoader = true;
+        // 自带开机自检，禁用库自带启动画面
+        var useBootLoader = false;
+
+        // 开机自检动画
+        (function () {
+            var lines = [
+                ["BIOS Date 12/25/2026  00:20:18  Ver: 1.0.A2", ""],
+                ["BIOS Type: American Megatrends Inc.  v1004", ""],
+                ["Memory Test : 16384MB OK", "ok"],
+                ["", ""],
+                ["Booting from Hard Disk...", ""],
+                ["[    0.000000] Linux version 5.10.81 (root@arch)", "ok"],
+                ["[    0.120000] CPU: Intel processor detected", "ok"],
+                ["[    0.340000] KernelSU: init succeeded", "ok"],
+                ["[    0.512000] EXT4-fs (sda1): mounted filesystem", "ok"],
+                ["[    0.780000] random: crng init done", "ok"],
+                ["[    1.002000] systemd[1]: Detected architecture x86-64.", "ok"],
+                ["[    1.240000] KernelSU: supercall ready", "ok"],
+                ["[    1.500000] audit: type=1400 audit(0): apparmor=unconfined", "warn"],
+                ["", ""],
+                ["Starting Network...  [OK]", "ok"],
+                ["Starting SSH daemon...  [OK]", "ok"],
+                ["Mounting /home...  [OK]", "ok"],
+                ["", ""],
+                ["System is ready.", "ok"],
+                ["$ logging in as root on pts/0...", ""]
+            ];
+            var boot = document.getElementById("boot");
+            var i = 0;
+            var timer = setInterval(function () {
+                if (i >= lines.length) {
+                    clearInterval(timer);
+                    var cur = document.createElement("span");
+                    cur.className = "blink";
+                    cur.textContent = "█";
+                    boot.appendChild(cur);
+                    setTimeout(function () {
+                        boot.classList.add("done");
+                        setTimeout(function () { boot.style.display = "none"; }, 650);
+                    }, 500);
+                    return;
+                }
+                var line = lines[i];
+                var div = document.createElement("div");
+                if (line[1]) div.className = line[1];
+                div.textContent = line[0];
+                boot.appendChild(div);
+                boot.scrollTop = boot.scrollHeight;
+                i++;
+            }, 130);
+        })();
+
+        // 矩阵雨背景
+        (function () {
+            var c = document.getElementById("matrix");
+            var ctx = c.getContext("2d");
+            var cols, drops;
+            function resize() {
+                c.width = window.innerWidth; c.height = window.innerHeight;
+                cols = Math.floor(c.width / 14);
+                drops = new Array(cols).fill(1).map(function () { return Math.random() * -50; });
+            }
+            resize();
+            window.addEventListener("resize", resize);
+            var glyphs = "01ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎ#@$%&";
+            setInterval(function () {
+                ctx.fillStyle = "rgba(0,0,0,.08)";
+                ctx.fillRect(0, 0, c.width, c.height);
+                ctx.fillStyle = "#33ff66";
+                ctx.font = "14px monospace";
+                for (var i = 0; i < cols; i++) {
+                    var ch = glyphs[Math.floor(Math.random() * glyphs.length)];
+                    ctx.fillText(ch, i * 14, drops[i] * 14);
+                    if (drops[i] * 14 > c.height && Math.random() > 0.975) drops[i] = 0;
+                    drops[i]++;
+                }
+            }, 55);
+        })();
 
         // Set the command prompt style:
         var customPrompt = function () { return "root@Arch ("+Terminal.path+") # ";};
