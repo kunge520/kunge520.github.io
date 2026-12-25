@@ -76,23 +76,19 @@
     $("goal").disabled = this.checked;
   };
 
-  async function worker(id) {
-    while (running) {
-      try {
-        var resp = await fetch("/testfile.bin?_=" + Math.random(), { cache: "no-store" });
-        if (!resp.ok || !resp.body) break;
-        var reader = resp.body.getReader();
-        var got = 0;
-        while (running) {
-          var r = await reader.read();
-          if (r.done) break;
-          got += r.value.length;
-          wasted += r.value.length;
-        }
-        if (got === 0) break;
-        if (goal > 0 && wasted >= goal * 1048576) { finish(); return; }
-      } catch (e) { break; }
-    }
+  var TEST_URL = "https://www.baidu.com/img/PCtm_d9c8750bed0b3c7d089fa7d55720d6cf.png";
+  var TEST_SIZE = 15444; // 百度 logo 图片字节数
+
+  function worker(id) {
+    var img = new Image();
+    img.onload = function () {
+      if (!running) return;
+      wasted += TEST_SIZE;
+      if (goal > 0 && wasted >= goal * 1048576) { finish(); return; }
+      worker(id);
+    };
+    img.onerror = function () { /* 该线程停止 */ };
+    img.src = TEST_URL + "?r=" + Math.random() + "_" + Date.now();
   }
 
   function tick() {
