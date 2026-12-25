@@ -17,7 +17,8 @@
     width: min(560px, 92vw); box-shadow: 0 10px 30px rgba(0,0,0,.4);
   }
   h1 { margin: 0 0 .5rem; font-size: 1.6rem; }
-  .sub { color: #94a3b8; font-size: .85rem; margin-bottom 1.5rem; }
+  .sub { color: #94a3b8; font-size: .85rem; margin-bottom: .4rem; }
+  .src { color: #fbbf24; font-size: .85rem; margin-bottom: 1rem; min-height: 1.2em; }
   .row { display: flex; align-items: center; gap: .75rem; margin: .9rem 0; flex-wrap: wrap; }
   label { color: #cbd5e1; font-size: .9rem; min-width: 5.5rem; }
   input[type=number] {
@@ -31,7 +32,6 @@
     padding: .7rem 2.2rem; font-size: 1.05rem; font-weight: 600;
     cursor: pointer; margin-top: .6rem;
   }
-  button:disabled { opacity: .5; cursor: not-allowed; }
   button.stop { background: #ef4444; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1.2rem; }
   .stat { background: #0f172a; border-radius: 8px; padding: .7rem .9rem; }
@@ -44,7 +44,8 @@
 <body>
 <div class="card">
   <h1>网络测速</h1>
-  <div class="sub">多线程下载本站测试文件（10MB × 循环）</div>
+  <div class="sub">多线程下载，可设线程数与目标流量</div>
+  <div class="src" id="src"></div>
   <div class="row">
     <label for="threads">线程数</label>
     <input type="range" id="threads" min="1" max="32" value="8">
@@ -71,24 +72,68 @@
   var $ = function (id) { return document.getElementById(id); };
   var fmtMB = function (b) { return (b / 1048576).toFixed(2) + " MB"; };
 
-  $("threads").oninput = function () { $("threadsVal").textContent = this.value; };
-  $("unlimited").onchange = function () {
-    $("goal").disabled = this.checked;
-  };
+  // 测速源（按顺序尝试，失败自动切换）
+  var SOURCES = [
+    { name: "百度CDN图片（真实网速）", kind: "img",
+      url: "https://www.baidu.com/img/PCtm_d9c8750bed0b3c7d089fa7d55720d6cf.png", size: 15444 },
+    { name: "本站测试文件（同源回退）", kind: "fetch",
+      url: "/testfile.bin", size: 10485760 }
+  ];
+  var srcIdx = 0, fails = 0;
 
-  var TEST_URL = "https://www.baidu.com/img/PCtm_d9c8750bed0b3c7d089fa7d55720d6cf.png";
-  var TEST_SIZE = 15444; // 百度 logo 图片字节数
+  $("threads").oninput = function () { $("threadsVal").textContent = this.value; };
+  $("unlimited").onchange = function () { $("goal").disabled = this.checked; };
+
+  function nextSource() {
+    srcIdx++;
+    fails = 0;
+    if (srcIdx >= SOURCES.length) {
+      running = false;
+      clearInterval(ticker);
+      $("go").textContent = "GO";
+      $("go").classList.remove("stop");
+      $("src").textContent = "";
+      $("err").textContent = "所有测速源均失败，请检查网络";
+      return false;
+    }
+    $("src").textContent = "当前测速源：" + SOURCES[srcIdx].name;
+    return true;
+  }
 
   function worker(id) {
-    var img = new Image();
-    img.onload = function () {
-      if (!running) return;
-      wasted += TEST_SIZE;
-      if (goal > 0 && wasted >= goal * 1048576) { finish(); return; }
-      worker(id);
-    };
-    img.onerror = function () { /* 该线程停止 */ };
-    img.src = TEST_URL + "?r=" + Math.random() + "_" + Date.now();
+    if (!running) return;
+    var s = SOURCES[srcIdx];
+    if (s.kind === "img") {
+      var img = new Image();
+      img.onload = function () {
+        if (!running) return;
+        fails = 0;
+        wasted += s.size;
+        if (goal > 0 && wasted >= goal * 1048576) { finish(); return; }
+        worker(id);
+      };
+      img.onerror = function () {
+        if (++fails >= 3 && running) { if (nextSource()) worker(id); }
+      };
+      img.src = s.url + "?r=" + Math.random() + "_" + Date.now();
+    } else {
+      fetch(s.url + "?_=" + Math.random(), { cache: "no-store" })
+        .then(function (r) {
+          if (!running) return;
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.arrayBuffer();
+        })
+        .then(function (buf) {
+          if (!running) return;
+          fails = 0;
+          wasted += s.size;
+          if (goal > 0 && wasted >= goal * 1048576) { finish(); return; }
+          worker(id);
+        })
+        .catch(function () {
+          if (++fails >= 3 && running) { if (nextSource()) worker(id); }
+        });
+    }
   }
 
   function tick() {
@@ -122,8 +167,10 @@
     threads = parseInt($("threads").value, 10);
     wasted = 0; t0 = Date.now();
     goal = $("unlimited").checked ? 0 : (parseFloat($("goal").value) || 0);
+    srcIdx = 0; fails = 0;
     if (!goal) { $("pct").textContent = "无限"; $("bar").value = 0; }
     $("err").textContent = "";
+    $("src").textContent = "当前测速源：" + SOURCES[0].name;
     $("go").textContent = "停止";
     $("go").classList.add("stop");
     running = true;
