@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>测速</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, "Microsoft YaHei", sans-serif;
+    background: #0f172a; color: #e2e8f0;
+    display: flex; min-height: 100vh; margin: 0;
+    align-items: center; justify-content: center;
+  }
+  .card {
+    background: #1e293b; border-radius: 12px; padding: 2rem 2.5rem;
+    width: min(560px, 92vw); box-shadow: 0 10px 30px rgba(0,0,0,.4);
+  }
+  h1 { margin: 0 0 .5rem; font-size: 1.6rem; }
+  .sub { color: #94a3b8; font-size: .85rem; margin-bottom: .4rem; }
+  .src { color: #fbbf24; font-size: .85rem; margin-bottom: 1rem; min-height: 1.2em; }
+  .row { display: flex; align-items: center; gap: .75rem; margin: .9rem 0; flex-wrap: wrap; }
+  label { color: #cbd5e1; font-size: .9rem; min-width: 5.5rem; }
+  input[type=number] {
+    background: #0f172a; color: #e2e8f0; border: 1px solid #334155;
+    border-radius: 6px; padding: .45rem .6rem; width: 90px; font-size: .95rem;
+  }
+  input[type=range] { flex: 1; accent-color: #3b82f6; }
+  .val { color: #60a5fa; font-weight: 600; min-width: 2rem; }
+  button {
+    background: #3b82f6; color: #fff; border: 0; border-radius: 8px;
+    padding: .7rem 2.2rem; font-size: 1.05rem; font-weight: 600;
+    cursor: pointer; margin-top: .6rem;
+  }
+  button.stop { background: #ef4444; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1.2rem; }
+  .stat { background: #0f172a; border-radius: 8px; padding: .7rem .9rem; }
+  .stat .k { color: #94a3b8; font-size: .78rem; }
+  .stat .v { font-size: 1.15rem; font-weight: 600; color: #4ade80; font-variant-numeric: tabular-nums; }
+  progress { width: 100%; height: 10px; border-radius: 5px; margin-top: 1rem; }
+  .err { color: #f87171; font-size: .85rem; margin-top: .8rem; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>网络测速</h1>
+  <div class="sub">多线程下载，可设线程数与目标流量</div>
+  <div class="src" id="src"></div>
+  <div class="row">
+    <label for="threads">线程数</label>
+    <input type="range" id="threads" min="1" max="32" value="8">
+    <span class="val" id="threadsVal">8</span>
+  </div>
+  <div class="row">
+    <label for="goal">目标流量 MB</label>
+    <input type="number" id="goal" min="1" placeholder="留空=无限" disabled>
+    <label style="min-width:auto"><input type="checkbox" id="unlimited" checked> 无限</label>
+  </div>
+  <button id="go">GO</button>
+  <div class="stats">
+    <div class="stat"><div class="k">已消耗</div><div class="v" id="wasted">0.00 MB</div></div>
+    <div class="stat"><div class="k">速度</div><div class="v" id="speed">0.00 MB/s</div></div>
+    <div class="stat"><div class="k">时长</div><div class="v" id="time">0.0 s</div></div>
+    <div class="stat"><div class="k">完成进度</div><div class="v" id="pct">—</div></div>
+  </div>
+  <progress id="bar" value="0" max="1"></progress>
+  <div class="err" id="err"></div>
+</div>
+<script>
+(function () {
+  var threads = 8, running = false, wasted = 0, t0 = 0, goal = 0, ticker = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var fmtMB = function (b) { return (b / 1048576).toFixed(2) + " MB"; };
+
+  // 测速源（按顺序尝试，失败自动切换）
+  var SOURCES = [
+    { name: "百度CDN图片（真实网速）", kind: "img",
+      url: "https://www.baidu.com/img/PCtm_d9c8750bed0b3c7d089fa7d55720d6cf.png", size: 15444 },
+    { name: "本站测试文件（同源回退）", kind: "fetch",
+      url: "/testfile.bin", size: 10485760 }
+  ];
+  var srcIdx = 0, fails = 0;
+
+  $("threads").oninput = function () { $("threadsVal").textContent = this.value; };
+  $("unlimited").onchange = function () { $("goal").disabled = this.checked; };
+
+  function nextSource() {
+    srcIdx++;
+    fails = 0;
+    if (srcIdx >= SOURCES.length) {
+      running = false;
+      clearInterval(ticker);
+      $("go").textContent = "GO";
+      $("go").classList.remove("stop");
+      $("src").textContent = "";
+      $("err").textContent = "所有测速源均失败，请检查网络";
+      return false;
+    }
+    $("src").textContent = "当前测速源：" + SOURCES[srcIdx].name;
+    return true;
+  }
+
+  function worker(id) {
+    if (!running) return;
+    var s = SOURCES[srcIdx];
+    if (s.kind === "img") {
+      var img = new Image();
+      img.onload = function () {
+        if (!running) return;
+        fails = 0;
+        wasted += s.size;
+        if (goal > 0 && wasted >= goal * 1048576) { finish(); return; }
+        worker(id);
+      };
+      img.onerror = function () {
+        if (++fails >= 3 && running) { if (nextSource()) worker(id); }
+      };
+      img.src = s.url + "?r=" + Math.random() + "_" + Date.now();
+    } else {
+      fetch(s.url + "?_=" + Math.random(), { cache: "no-store" })
+        .then(function (r) {
+          if (!running) return;
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.arrayBuffer();
+        })
+        .then(function (buf) {
+          if (!running) return;
+          fails = 0;
+          wasted += s.size;
+          if (goal > 0 && wasted >= goal * 1048576) { finish(); return; }
+          worker(id);
+        })
+        .catch(function () {
+          if (++fails >= 3 && running) { if (nextSource()) worker(id); }
+        });
+    }
+  }
+
+  function tick() {
+    var secs = (Date.now() - t0) / 1000;
+    $("wasted").textContent = fmtMB(wasted);
+    $("speed").textContent = (wasted / 1048576 / secs).toFixed(2) + " MB/s";
+    $("time").textContent = secs.toFixed(1) + " s";
+    if (goal > 0) {
+      var p = Math.min(1, wasted / (goal * 1048576));
+      $("bar").value = p;
+      $("pct").textContent = (p * 100).toFixed(1) + "%";
+    }
+  }
+
+  function finish() {
+    running = false;
+    clearInterval(ticker);
+    $("go").textContent = "GO";
+    $("go").classList.remove("stop");
+    $("err").textContent = "完成";
+  }
+
+  $("go").onclick = function () {
+    if (running) {
+      running = false;
+      clearInterval(ticker);
+      $("go").textContent = "GO";
+      $("go").classList.remove("stop");
+      return;
+    }
+    threads = parseInt($("threads").value, 10);
+    wasted = 0; t0 = Date.now();
+    goal = $("unlimited").checked ? 0 : (parseFloat($("goal").value) || 0);
+    srcIdx = 0; fails = 0;
+    if (!goal) { $("pct").textContent = "无限"; $("bar").value = 0; }
+    $("err").textContent = "";
+    $("src").textContent = "当前测速源：" + SOURCES[0].name;
+    $("go").textContent = "停止";
+    $("go").classList.add("stop");
+    running = true;
+    ticker = setInterval(tick, 200);
+    for (var i = 0; i < threads; i++) worker(i);
+  };
+})();
+</script>
+</body>
+</html>
