@@ -7,12 +7,13 @@
 | 路径 | 作用 |
 |---|---|
 | `index.html` | 入口页。终端窗口 UI（标题栏 + 终端区）、开机自检动画、启动信息常驻、手机输入聚焦 |
-| `terminal.css` | 原版终端样式（保留） |
+| `terminal/assets/css/terminal.css` | 原版终端样式（保留） |
 | `favicon.png` | 站点图标 |
-| `js/bundle.min.js` | terminalfaker 库。自带内置命令：cat/cd/echo/ls/pwd/rm/touch/help/history/clear/version 等 |
-| `js/filesystem.js` | 虚拟文件系统初始数据（XML 字符串 `originalFilesystem`）。**只读初始树，增删改都在运行时** |
-| `js/commands.js` | **核心维护文件**。虚拟文件系统引擎 + 150+ 自定义命令 + 输出染色 |
+| `terminal/assets/js/bundle.min.js` | terminalfaker 库。自带内置命令：cat/cd/echo/ls/pwd/rm/touch/help/history/clear/version 等 |
+| `terminal/assets/js/filesystem.js` | 虚拟文件系统初始数据（XML 字符串 `originalFilesystem`）。**只读初始树，增删改都在运行时** |
+| `terminal/assets/js/commands.js` | **核心维护文件**。虚拟文件系统引擎 + 约 200 条命令（含内置） + 输出染色 |
 | `cesu/` | 测速子站（独立页面，`cesu` 命令新窗口打开） |
+| `404.html` / `robots.txt` / `sitemap.xml` / `site.webmanifest` | 404 页与站点元信息 |
 
 ## 核心机制（commands.js）
 
@@ -36,7 +37,7 @@
 
 1. 本地改 `site3/`（工作副本）→ `git add -A && git commit && git push origin main`
 2. Pages 自动构建，**约 75 秒后生效**
-3. 验证：`node` 请求 `https://kun9.cc/js/commands.js?v=时间戳` 确认新代码上线；或浏览器强刷看效果
+3. 验证：`node` 请求 `https://kun9.cc/terminal/assets/js/commands.js?v=时间戳` 确认新代码上线；或浏览器强刷看效果
 4. ⚠️ 用户在 GitHub 网页上也可能直接编辑文件——push 被拒（non-fast-forward）时先 `git fetch origin && git rebase origin/main` 再推，**不要强推**
 5. 语法自检：`new Function(js源码)` 可在 node 里快速验语法
 
@@ -53,6 +54,12 @@ node + vm 沙箱：加载 filesystem.js → 桩 `builtInCommands/term/Terminal/e
 
 ## 相关
 
-- 站点：https://kun9.cc/（终端） · https://kunge520.github.io/cesu/（测速）
+- 站点：https://kun9.cc/（小游戏首页）· https://kun9.cc/terminal/（终端） · https://kunge520.github.io/cesu/（测速）
 - 快捷命令：`cesu`（测速新窗口）、`dh`（tx.kun9.cc 新窗口）
 - 仓库：kunge520/kunge520.github.io（main 分支 = Pages 源）
+
+## 2026-12-26 完善记录
+
+- 首页：补 charset/lang/描述、去掉 Google Fonts 外部依赖（离线可用）、开机自检可点击/按键跳过、支持 reduced-motion、移动端与安全区适配、标题栏尺寸实时显示
+- 命令：修复早期考试命令（hello/fastboot/adb/magiskboot/whoami）的参数约定冲突；base64 支持中文（UTF-8）；输出转义防 HTML 注入；新增 `kun9` / `links` / `resetfs` 命令
+- 测速：修复同源回退文件路径（`testfile.bin` 相对路径，原 `/testfile.bin` 会 404）；按实际下载字节计数；速度同时显示 Mbps；停止/重开时旧请求不再串扰

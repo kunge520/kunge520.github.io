@@ -1,0 +1,274 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>linux命令模拟终端 · kun9.cc</title>
+    <meta name="description" content="在浏览器里练习 Linux 命令的模拟终端：虚拟文件系统、200 条命令，刷新不丢文件。附网络测速工具。" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" type="image/png" href="../favicon.png" />
+    <link rel="stylesheet" href="assets/css/terminal.css" />
+    <link rel="manifest" href="../site.webmanifest" />
+    <style>
+      html, body { height: 100%; height: 100dvh; }
+      body {
+        background: #1a1a1a;
+        color: #33ff66;
+        width:  100%;
+        height: 100%;
+        padding: 0;
+        margin:  0;
+        font-size:1.05em;
+        box-sizing: border-box;
+        font-family: ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', 'Courier New', monospace;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      /* 终端窗口外框：像真实终端模拟器 */
+      .term-window {
+        flex: 1;
+        min-height: 0;
+        margin: max(1.2vh, env(safe-area-inset-top)) max(1.2vw, env(safe-area-inset-right)) max(1.2vh, env(safe-area-inset-bottom)) max(1.2vw, env(safe-area-inset-left));
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #444;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 12px 40px rgba(0,0,0,.6);
+      }
+      .term-titlebar {
+        background: #2d2d2d;
+        border-bottom: 1px solid #111;
+        padding: .45rem .8rem;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        color: #999;
+        font-size: .85em;
+        flex-shrink: 0;
+      }
+      .term-titlebar .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+      .term-titlebar .dot.r { background: #ff5f56; }
+      .term-titlebar .dot.y { background: #ffbd2e; }
+      .term-titlebar .dot.g { background: #27c93f; }
+      .term-titlebar .title { margin-left: .6rem; letter-spacing: .5px; }
+      .term-titlebar .size { margin-left: auto; color: #666; }
+      .term-body {
+        flex: 1;
+        background: #000;
+        padding: .8rem 1rem;
+        overflow-y: auto;
+        position: relative;
+        text-shadow: 0 0 4px rgba(51,255,102,.45);
+        -webkit-overflow-scrolling: touch;
+      }
+      /* 扫描线 + CRT 微闪 */
+      .term-body::after {
+        content: "";
+        position: absolute; inset: 0; z-index: 3;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          to bottom,
+          rgba(0,0,0,0) 0px,
+          rgba(0,0,0,0) 2px,
+          rgba(0,0,0,.16) 3px,
+          rgba(0,0,0,.16) 4px
+        );
+        animation: flicker 5s infinite steps(60);
+      }
+      @keyframes flicker {
+        0%, 100% { opacity: .9; }
+        7%  { opacity: .82; }
+        8%  { opacity: .94; }
+      }
+      #terminal, #terminal p, #terminal span, #terminal div { color: #33ff66; }
+      #terminal .input { caret-color: #33ff66; }
+      /* 输出染色：错误红、目录蓝、提示青 */
+      #terminal .t-err  { color: #ff5555 !important; text-shadow: none !important; }
+      #terminal .t-dir  { color: #5599ff !important; }
+      #terminal .t-info { color: #66e0ff !important; }
+      #terminal .t-ok   { color: #33ff66 !important; }
+      #terminal .boot-date {
+        color: #ff3333 !important;
+        font-size: 1.7em;
+        font-weight: bold;
+        letter-spacing: .04em;
+        text-shadow: 0 0 10px rgba(255,51,51,.75) !important;
+        margin: .35em 0;
+      }
+      /* 开机自检覆盖层 */
+      .boot {
+        position: fixed; inset: 0; z-index: 10;
+        background: #000;
+        padding: 2rem;
+        color: #33ff66;
+        white-space: pre-wrap;
+        word-break: break-all;
+        transition: opacity .4s ease;
+        text-shadow: 0 0 6px rgba(51,255,102,.6);
+      }
+      .boot.done { opacity: 0; pointer-events: none; }
+      .boot .warn{ color: #ffcc33; }
+      .boot .err { color: #ff4444; }
+      .blink { animation: blink 1s step-end infinite; }
+      @keyframes blink { 50% { opacity: 0; } }
+      @media (max-width: 640px) {
+        body { font-size: .95em; }
+        .term-body { padding: .6rem .7rem; }
+        .term-titlebar .size { display: none; }
+        .boot { padding: 1rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .term-body::after, .blink { animation: none; }
+        .boot { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="term-window">
+      <div class="term-titlebar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="title">root@Arch: ~ — bash</span>
+        <span class="size" id="term-size">80×24</span>
+      </div>
+      <div class="term-body" id="term-body" role="log" aria-label="终端输出">
+        <div id="terminal">
+            <p class="hidden">
+                <span class="prompt"></span>
+               <span contenteditable="true" class="input" role="textbox" aria-label="终端命令输入" spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off"> </span>
+            </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="boot" id="boot" aria-hidden="true"></div>
+    <noscript><p style="padding:2rem">这个终端需要启用 JavaScript 才能运行。</p></noscript>
+
+    <script src="assets/js/bundle.min.js"></script>
+
+    <script src="assets/js/filesystem.js"></script>
+    <script src="assets/js/commands.js"></script>
+
+    <script>
+        // 自检动画结束后，终端就绪；启动画面内容写入终端顶部常驻
+        var useBootLoader = false;
+        var customPrompt = function () { return "root@Arch ("+Terminal.path+") # ";};
+
+        // 开机自检动画
+        (function () {
+            var lines = [
+                ["BIOS Date 12/25/2026  00:20:18  Ver: 1.0.A2", ""],
+                ["BIOS Type: American Megatrends Inc.  v1004", ""],
+                ["Memory Test : 16384MB OK", "ok"],
+                ["", ""],
+                ["Booting from Hard Disk...", ""],
+                ["[    0.000000] Linux version 5.10.81 (root@arch)", "ok"],
+                ["[    0.120000] CPU: Intel processor detected", "ok"],
+                ["[    0.340000] input: AT Translated Set 2 keyboard", "ok"],
+                ["[    0.512000] EXT4-fs (sda1): mounted filesystem", "ok"],
+                ["[    0.780000] random: crng init done", "ok"],
+                ["[    1.002000] systemd[1]: Detected architecture x86-64.", "ok"],
+                ["[    1.240000] usbcore: registered new interface driver usbhid", "ok"],
+                ["[    1.500000] audit: type=1400 audit(0): apparmor=unconfined", "warn"],
+                ["[    1.860000] EXT4-fs (sdb1): re-mounted, errors found", "err"],
+                ["[    1.920000] systemd-journald: failed to rotate log: No space left", "err"],
+                ["[    1.980000] failover: link down on eth1, retrying...", "err"],
+                ["", ""],
+                ["Starting Network...  [OK]", "ok"],
+                ["Starting SSH daemon...  [OK]", "ok"],
+                ["Starting CUPS scheduler...  [FAILED]", "err"],
+                ["Mounting /home...  [OK]", "ok"],
+                ["", ""],
+                ["System is ready.", "ok"],
+                ["$ logging in as root on pts/0...", ""]
+            ];
+            var boot = document.getElementById("boot");
+            var i = 0, finished = false;
+            var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            // 开机自检完整播放，总时长约 3 秒，不提供跳过
+            var timer = setInterval(step, reduced ? 1 : 90);
+            function finishBoot() {
+                if (finished) return;
+                finished = true;
+                clearInterval(timer);
+                var cur = document.createElement("span");
+                cur.className = "blink";
+                cur.textContent = "█";
+                boot.appendChild(cur);
+                setTimeout(function () {
+                    boot.classList.add("done");
+                    setTimeout(function () {
+                        boot.style.display = "none";
+                        var term = Terminal.init(document.getElementById("terminal"), commands, customPrompt);
+                        var bootInfo = [
+                            "                   /\\",
+                            "                  /  \\        root@Arch",
+                            "                 /\\   \\       ─────────────────────",
+                            "                /      \\      OS: Arch Linux x86_64",
+                            "               /   ,,   \\     Kernel: 5.10.81",
+                            "              /   |  |  -\\    Shell: bash",
+                            "             /_-''    ''-_\\   Commands: 约 200 条",
+                            "",
+                            { text: new Date().toLocaleString("zh-CN", { hour12: false }), cls: "boot-date" },
+                            "  Ready. 输入 help 开始，输入 learn。",
+                            "  Terminal Faker 1.7.1 by Sherri Wheeler",
+                            ""
+                        ];
+                        var host = document.getElementById("terminal");
+                        var frag = document.createDocumentFragment();
+                        bootInfo.forEach(function (item) {
+                            var d = document.createElement("div");
+                            if (typeof item === "string") {
+                                d.textContent = item;
+                            } else {
+                                d.textContent = item.text;
+                                if (item.cls) d.className = item.cls;
+                            }
+                            frag.appendChild(d);
+                        });
+                        host.insertBefore(frag, host.firstChild);
+                        var inp = document.querySelector("#terminal .input");
+                        if (inp && window.matchMedia("(hover: hover)").matches) inp.focus();
+                    }, reduced ? 0 : 450);
+                }, reduced ? 0 : 300);
+            }
+            function step() {
+                if (i >= lines.length) { finishBoot(); return; }
+                var line = lines[i];
+                var div = document.createElement("div");
+                if (line[1]) div.className = line[1];
+                div.textContent = line[0];
+                boot.appendChild(div);
+                boot.scrollTop = boot.scrollHeight;
+                i++;
+            }
+        })();
+
+        // 手机浏览：点终端任意处聚焦输入框，弹出软键盘
+        (function () {
+            function focusInput() {
+                var inp = document.querySelector("#terminal .input");
+                if (inp) { inp.focus(); }
+            }
+            var body = document.getElementById("term-body");
+            if (body) body.addEventListener("click", function () {
+                var sel = window.getSelection && window.getSelection();
+                if (sel && !sel.isCollapsed) return; // 正在选文字，不抢焦点
+                focusInput();
+            });
+        })();
+
+        (function () {
+            var el = document.getElementById("term-size");
+            function upd() {
+                var cols = Math.max(20, Math.floor(window.innerWidth / 9));
+                var rows = Math.max(10, Math.floor(window.innerHeight / 22));
+                if (el) el.textContent = cols + "×" + rows;
+            }
+            window.addEventListener("resize", upd); upd();
+        })();
+    </script>
+  </body>
+</html>

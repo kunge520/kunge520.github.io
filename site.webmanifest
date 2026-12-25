@@ -1,0 +1,10 @@
+{
+  "name": "linux命令模拟终端",
+  "short_name": "kun9 终端",
+  "description": "在浏览器里练习 Linux 命令的模拟终端",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [{ "src": "favicon.png", "type": "image/png", "sizes": "any" }]
+}

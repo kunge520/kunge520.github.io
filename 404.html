@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#000000">
+<title>404 · kun9.cc</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+  body { background:#000; color:#33ff66; font-family:ui-monospace,Consolas,'Courier New',monospace;
+         display:flex; min-height:100dvh; margin:0; align-items:center; justify-content:center; }
+  main { padding:2rem; max-width:36rem; }
+  a { color:#66e0ff; }
+  .err { color:#ff5555; }
+</style>
+</head>
+<body>
+<main>
+  <p>root@Arch (~) # cat <span id="path"></span></p>
+  <p class="err">cat: <span id="path2"></span>: No such file or directory</p>
+  <p>404 — 这个页面不存在。</p>
+  <p><a href="/">← 回首页</a> · <a href="/cesu/">网络测速</a></p>
+</main>
+<script>
+  var p = location.pathname;
+  document.getElementById("path").textContent = p;
+  document.getElementById("path2").textContent = p;
+</script>
+</body>
+</html>
