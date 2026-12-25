@@ -1,79 +1,68 @@
+
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>入口</title>
-<style>
-  * { box-sizing: border-box; }
-  body {
-    font-family: system-ui, "Microsoft YaHei", sans-serif;
-    background: #0f172a; color: #e2e8f0;
-    display: flex; min-height: 100vh; margin: 0;
-    align-items: center; justify-content: center;
-  }
-  .card {
-    background: #1e293b; border-radius: 12px; padding: 2rem 2.5rem;
-    width: min(560px, 92vw); box-shadow: 0 10px 30px rgba(0,0,0,.4);
-  }
-  h1 { margin: 0 0 .3rem; font-size: 1.6rem; }
-  .sub { color: #94a3b8; font-size: .85rem; margin-bottom: 1.4rem; }
-  .terminal {
-    background: #000; border-radius: 8px; padding: 1rem 1.2rem;
-    font-family: Consolas, monospace; font-size: .95rem;
-  }
-  .line { color: #4ade80; }
-  .prompt { color: #60a5fa; }
-  .inputline { margin-top: .5rem; }
-  .inputline span { color: #e2e8f0; }
-  input {
-    background: transparent; border: 0; color: #4ade80;
-    font-family: Consolas, monospace; font-size: .95rem;
-    width: 70%; outline: none;
-  }
-  .hint { color: #64748b; font-size: .8rem; margin-top: .8rem; }
-  .links { margin-top: 1.6rem; display: flex; gap: .8rem; flex-wrap: wrap; }
-  a {
-    color: #3b82f6; text-decoration: none; font-size: .9rem;
-    border: 1px solid #334155; border-radius: 6px; padding: .45rem 1rem;
-  }
-  a:hover { background: #334155; }
-</style>
-</head>
-<body>
-<div class="card">
-  <h1>个人站点</h1>
-  <div class="sub">输入命令打开对应页面</div>
-  <div class="terminal">
-    <div class="line">可用命令：cesu（测速） · kernelsu（考试）</div>
-    <div class="inputline">
-      <span class="prompt">root@kunge520:~#</span>
-      <input id="cmd" autofocus autocomplete="off" spellcheck="false">
-    </div>
-  </div>
-  <div class="hint">回车执行 · 也可直接点下面的链接</div>
-  <div class="links">
-    <a href="/cesu/" target="_blank">打开测速页（新窗口）</a>
-    <a href="/kernelsu/">打开 KernelSU 考试页</a>
-  </div>
-</div>
-<script>
-(function () {
-  var input = document.getElementById("cmd");
-  input.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") {
-      var cmd = input.value.trim().toLowerCase();
-      input.value = "";
-      if (cmd === "cesu") {
-        window.open("/cesu/", "_blank");
-      } else if (cmd === "kernelsu") {
-        window.location.href = "/kernelsu/";
-      } else if (cmd !== "") {
-        alert("未知命令：" + cmd + "（可用：cesu / kernelsu）");
+<html>
+  <head>
+    <title>Practical Exam for KernelSU</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#000" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="stylesheet" href="terminal.css" />
+    <style>
+      /* Over-write some styles or define on-page styles. */
+      body {
+        background: black;
+        color:      white;
+
+        width:  100%;
+        height: 100%;
+
+        padding: 4px;
+        margin:  0;
+
+        font-size:1.1em;
+
+        box-sizing: border-box;
       }
-    }
-  });
-})();
-</script>
-</body>
+      h1 {
+          font-size: 1.4em;
+      }
+      h1 a{
+        color: #999;
+        font-size:0.8em;
+        text-decoration: none;
+      }
+    </style>
+
+  </head>
+  <body>
+    <h1><a href="https://github.com/syntaxseed/terminalfaker">Practical Exam for KernelSU</a></h1>
+
+    <div id="terminal">
+        <p class="hidden">
+            <span class="prompt"></span>
+           <span contenteditable="true" class="input" autocorrect="off" autocapitalize="none" autocomplete="off"> </span>
+        </p>
+    </div>
+
+    <script src="js/bundle.min.js"></script>
+    <!--<script src="js/src/terminal.js"></script>
+    <script src="js/src/boot.js"></script>
+    <script src="js/src/crypto.js"></script>
+    <script src="js/src/system.js"></script>-->
+
+
+    <script src="js/filesystem.js"></script>
+    <script src="js/commands.js"></script>
+
+    <script>
+        // Whether to use the longer boot load screen. If this is missing, defaults to true.
+        var useBootLoader = true;
+
+        // Set the command prompt style:
+        var customPrompt = function () { return "root@Arch ("+Terminal.path+") # ";};
+
+        // Initialize the terminal:
+        var term = Terminal.init(document.getElementById("terminal"), commands, customPrompt);
+    </script>
+  </body>
 </html>
