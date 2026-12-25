@@ -499,6 +499,14 @@ customCommands.secret = {
 };
 
 // Use the commands in this file, to extend the built-in commands:
+customCommands.dh = {
+    about: "dh<br>&nbsp;&nbsp;Open https://tx.kun9.cc/ in a new window.",
+    exe: function (args) {
+        window.open("https://tx.kun9.cc/", "_blank");
+        return "Opening https://tx.kun9.cc/ in a new window...";
+    }
+};
+
 customCommands.cesu = {
     about: "cesu<br>&nbsp;&nbsp;Open the network speed test page in a new window.",
     exe: function (args) {
