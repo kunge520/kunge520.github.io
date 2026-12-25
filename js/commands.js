@@ -499,4 +499,12 @@ customCommands.secret = {
 };
 
 // Use the commands in this file, to extend the built-in commands:
+customCommands.cesu = {
+    about: "cesu<br>&nbsp;&nbsp;Open the network speed test page in a new window.",
+    exe: function (args) {
+        window.open("/cesu/", "_blank");
+        return "Opening speed test page in a new window...";
+    }
+};
+
 var commands = extendObject(builtInCommands, customCommands);
