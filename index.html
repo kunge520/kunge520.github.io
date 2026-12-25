@@ -113,7 +113,7 @@
 
     <script>
         // 自检动画后，接管库自带启动画面
-        var useBootLoader = true;
+        var useBootLoader = false;
 
         // 开机自检动画
         (function () {
@@ -156,8 +156,27 @@
                         boot.classList.add("done");
                         setTimeout(function () {
                             boot.style.display = "none";
-                            // 自检结束，交给库自带启动画面
+                            // 自检结束，终端就绪；启动画面内容写入终端顶部常驻
                             var term = Terminal.init(document.getElementById("terminal"), commands, customPrompt);
+                            var bootInfo = [
+                                "System loading...",
+                                new Date().toString(),
+                                " _______   ______ ",
+                                "|__   __| |  ____|",
+                                "   | |    | |__   ",
+                                "   | |    |  __|  ",
+                                "   | |    | |     ",
+                                "   |_|    |_|     ",
+                                "Terminal Faker version 1.7.1",
+                                "By Sherri Wheeler (SyntaxSeed.com)",
+                                "Ready. Type 'help' to get started."
+                            ];
+                            var host = document.getElementById("terminal");
+                            bootInfo.forEach(function (text) {
+                                var d = document.createElement("div");
+                                d.textContent = text;
+                                host.insertBefore(d, host.firstChild);
+                            });
                         }, 650);
                     }, 500);
                     return;
