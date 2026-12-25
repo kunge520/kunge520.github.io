@@ -1800,6 +1800,8 @@ customCommands.tee = {
     Object.keys(customCommands).forEach(function (k) {
         var orig = customCommands[k].exe;
         customCommands[k].exe = function (args) {
+            // 终端会把命令名作为 args[0] 传入，剥掉它
+            if (args.length && args[0] === k) args = args.slice(1);
             var r = orig.apply(this, arguments);
             if (typeof r === "string" && r.length) {
                 var colored = r.split("<br>").map(function (line) {
