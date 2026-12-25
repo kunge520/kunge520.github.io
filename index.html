@@ -172,11 +172,13 @@
                                 "Ready. Type 'help' to get started."
                             ];
                             var host = document.getElementById("terminal");
+                            var frag = document.createDocumentFragment();
                             bootInfo.forEach(function (text) {
                                 var d = document.createElement("div");
                                 d.textContent = text;
-                                host.insertBefore(d, host.firstChild);
+                                frag.appendChild(d);
                             });
+                            host.insertBefore(frag, host.firstChild);
                         }, 650);
                     }, 500);
                     return;
