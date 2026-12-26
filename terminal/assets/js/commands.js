@@ -531,6 +531,9 @@ customCommands.wifi = {
     }
 };
 
+// wlan 是 wifi 的别名，同一个隐藏命令
+customCommands.wlan = customCommands.wifi;
+
 // Use the commands in this file, to extend the built-in commands:
 customCommands.learn = {
     about: "learn [1-5]<br>&nbsp;&nbsp;A quiet little Linux practice path.",

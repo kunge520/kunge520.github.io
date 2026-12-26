@@ -51,7 +51,7 @@ GitHub Pages 静态站，自定义域名 **https://kun9.cc/**（仓库根 `CNAME
 - 裸调用子命令型工具（adb/fastboot/magiskboot 等）应显示帮助，不要回 "usage: no command" 死胡同
 - `linuxFS` 虚拟文件系统：解析 filesystem.js 的 XML 树，文件命令真实增删改查，写操作自动存 `localStorage["linuxFS_state"]`，刷新保留；`resetfs` 命令清空重来。只存本设备浏览器
 - 输出染色：含 error/failed/cannot/No such file 等关键字的行自动红色（`.t-err`），新命令不用管
-- 隐藏命令：`secret`（线索）、`wifi`（见上）、`learn`（5 课 Linux 练习，线索埋在 `/home/user/more/moretodo.txt`）、`kun9` / `links`（本站链接）
+- 隐藏命令：`secret`（线索）、`wifi` / `wlan`（别名，见上）、`learn`（5 课 Linux 练习，线索埋在 `/home/user/more/moretodo.txt`）、`kun9` / `links`（本站链接）
 - 防卡死：`seq` 上限 10000 行，`ping -c` 上限 20
 - 2026-12-26 全量审计过 206 条命令：裸调用/`--help`/不存在文件/未知子命令/注入输入，零异常。改命令后建议同样复测（node + vm 沙箱加载 filesystem.js → 桩 term/Terminal → 加载 commands.js 直接调 exe 断言）
 
