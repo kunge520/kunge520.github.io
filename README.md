@@ -5,11 +5,11 @@ GitHub Pages 静态站，自定义域名 **https://kun9.cc/**（仓库根 `CNAME
 
 ## 页面与结构
 
-根目录保持整洁：首页直接进终端，其余功能各自收进文件夹。
+根目录保持整洁：首页一个小游戏，其余功能各自收进文件夹。
 
 | 路径 | 作用 |
 |---|---|
-| `index.html` | **首页入口**：打开自动带 `?pwd=` 参数跳转终端页（站长要求首页就是终端） |
+| `index.html` | **首页：俄罗斯方块**。黑底绿字终端风。顶部两个显眼按钮：`>_ terminal`（带 `?pwd=` 参数，见下）和 `⚡ cesu` |
 | `terminal/index.html` | Linux 命令模拟终端页（开机自检、启动信息、终端窗口） |
 | `terminal/assets/css/terminal.css` | 终端样式 |
 | `terminal/assets/js/bundle.min.js` | terminalfaker 库（内置命令 cat/cd/echo/ls/pwd/rm/touch/help 等）。不要直接改，要改行为在 commands.js 里覆盖 |
@@ -18,17 +18,20 @@ GitHub Pages 静态站，自定义域名 **https://kun9.cc/**（仓库根 `CNAME
 | `cesu/index.html` | 多线程测速子站（`cesu` 命令新窗口打开，路径 `../cesu/`） |
 | `404.html` / `robots.txt` / `sitemap.xml` / `site.webmanifest` / `favicon.png` | 必须留在根目录才生效的站点文件，不要挪 |
 
-## 首页（index.html）
+## 首页游戏（index.html）
 
-- 打开 `kun9.cc` 自动跳转 `terminal/?pwd=<base64串>`，终端就是首页
-- 曾短暂做过俄罗斯方块游戏首页，站长改回终端首页，游戏已移除，不要恢复
+- 10×20 俄罗斯方块：7 种方块、幽灵投影、下一个预览、消行计分（100/300/500/800）、等级加速、最高分存 `localStorage["tetris-best"]`、暂停、重开
+- PC 键盘：←→ 移动，↑/W 旋转，↓/S 软降，空格直落（未开始时开局），P 暂停。**不要加虚拟按键**（站长明确要求删掉）
+- 触屏：左右滑动**跟手**移动（手指横移一格距离方块跟一格），慢下滑跟手软降，**快速下滑直落到底**，点按旋转（即时响应，不要加双击直落，和单击旋转冲突，站长已否决）
+- 首页带 `?pwd=` 参数访问时，head 里脚本自动跳转 `terminal/?pwd=...`（参数原样保留）
+- 曾短暂改成首页直达终端，站长要求恢复游戏首页，不要再改回去
 
 ## WLAN 密码分享机制（重要，勿改逻辑）
 
 借用当年 KernelSU 考试页的逻辑：密码不在代码里，只在链接参数里。
 
-- 首页跳转链接：`terminal/?pwd=<base64串>`
-- 当前填的是**演示值**（解码为 `hello-kun9`，仅供测试看效果）。站长后期把这一串换成家里 WLAN 密码的 base64——注意**三处**要同步改：首页 `index.html` 跳转链接（两处：脚本和兜底链接）、测速页 `cesu/index.html` 的“回终端”链接、终端页 `terminal/index.html` 里自动写地址栏的脚本。接手的 AI 不要向站长索要密码、不要把明文密码写进仓库
+- 首页顶部 `terminal` 按钮链接：`terminal/?pwd=<base64串>`
+- 当前填的是**演示值**（解码为 `hello-kun9`，仅供测试看效果）。站长后期把这一串换成家里 WLAN 密码的 base64——注意**三处**要同步改：首页 `index.html` 顶部 terminal 按钮、测速页 `cesu/index.html` 的“回终端”链接、终端页 `terminal/index.html` 里自动写地址栏的脚本。接手的 AI 不要向站长索要密码、不要把明文密码写进仓库
 - 终端页打开时若网址没带 /home/hatch/workspace/projects/kunge520.github.io，页面自己用  把 base64 写进地址栏（不刷新），客人不用带链接进来也能解
 - 终端页打开时若网址没带 `pwd`，页面自己用 `history.replaceState` 把 base64 写进地址栏（不刷新），客人不用带链接进来也能解
 - 客人在终端里探索：`/home/user/cool.txt` 提示隐藏命令 `secret` → `secret` 给线索 → 输入隐藏命令 `wifi`
