@@ -31,9 +31,8 @@ GitHub Pages 静态站，自定义域名 **https://kun9.cc/**（仓库根 `CNAME
 借用当年 KernelSU 考试页的逻辑：密码不在代码里，只在链接参数里。
 
 - 首页顶部 `terminal` 按钮链接：`terminal/?pwd=<base64串>`
-- 当前填的是**演示值**（解码为 `hello-kun9`，仅供测试看效果）。站长后期把这一串换成家里 WLAN 密码的 base64——注意**三处**要同步改：首页 `index.html` 顶部 terminal 按钮、测速页 `cesu/index.html` 的“回终端”链接、终端页 `terminal/index.html` 里自动写地址栏的脚本。接手的 AI 不要向站长索要密码、不要把明文密码写进仓库
+- 当前填的是**演示值**（解码为 `hello-kun9`，仅供测试看效果）。站长后期把这一串换成家里 WLAN 密码的 base64——注意**两处**要同步改：首页 `index.html` 顶部 terminal 按钮，和测速页 `cesu/index.html` 的“回终端”链接。接手的 AI 不要向站长索要密码、不要把明文密码写进仓库
 - 终端页打开时若网址没带 /home/hatch/workspace/projects/kunge520.github.io，页面自己用  把 base64 写进地址栏（不刷新），客人不用带链接进来也能解
-- 终端页打开时若网址没带 `pwd`，页面自己用 `history.replaceState` 把 base64 写进地址栏（不刷新），客人不用带链接进来也能解
 - 客人在终端里探索：`/home/user/cool.txt` 提示隐藏命令 `secret` → `secret` 给线索 → 输入隐藏命令 `wifi`
 - `wifi` 命令（commands.js，`hidden: true`，不在 help 列表）：读网址 `pwd` 参数，`atob()` 解码后输出明文 `SSID: kun9.cc` 和密码；无参数时回 "no invitation found"
 - 站长知道 base64 不是加密、链接挂在公开首页上，明确表示不在意（“人家都把 wlan 密码贴门上”），不要反复提醒
